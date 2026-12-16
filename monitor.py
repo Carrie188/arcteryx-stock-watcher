@@ -1,25 +1,3 @@
-            # Temporary diagnostics: inspect actual variant controls.
-            controls = page.locator(
-                "button, [role='radio'], [role='option'], input"
-            ).evaluate_all("""
-                elements => elements.map(el => ({
-                    tag: el.tagName,
-                    text: (el.innerText || el.value || "").trim(),
-                    ariaLabel: el.getAttribute("aria-label"),
-                    ariaPressed: el.getAttribute("aria-pressed"),
-                    ariaSelected: el.getAttribute("aria-selected"),
-                    ariaChecked: el.getAttribute("aria-checked"),
-                    title: el.getAttribute("title"),
-                    className: el.className,
-                    disabled: el.disabled,
-                    html: el.outerHTML.slice(0, 500)
-                })).filter(x =>
-                    /black|colour|color|size|\\b(xs|s|m|l|xl|xxl)\\b/i.test(
-                        JSON.stringify(x)
-                    )
-                ).slice(0, 40)
-            """)
-            print("VARIANT_DIAGNOSTICS:", controls)
 """Fail-closed Arc'teryx Gamma Hoody variant monitor.
 
 Checks the public product page only. It does not sign in, add to a cart,
