@@ -57,28 +57,39 @@ def main() -> int:
                 raise RuntimeError(
                     "Anti-bot/verification page detected. Stopping without bypassing it."
                 )
-            # Temporary diagnostics: inspect actual variant controls.
-            controls = page.locator(
-                "button, [role='radio'], [role='option'], input"
-            ).evaluate_all("""
-                elements => elements.map(el => ({
-                    tag: el.tagName,
-                    text: (el.innerText || el.value || "").trim(),
-                    ariaLabel: el.getAttribute("aria-label"),
-                    ariaPressed: el.getAttribute("aria-pressed"),
-                    ariaSelected: el.getAttribute("aria-selected"),
-                    ariaChecked: el.getAttribute("aria-checked"),
-                    title: el.getAttribute("title"),
-                    className: el.className,
-                    disabled: el.disabled,
-                    html: el.outerHTML.slice(0, 500)
-                })).filter(x =>
-                    /black|colour|color|size|\\b(xs|s|m|l|xl|xxl)\\b/i.test(
-                        JSON.stringify(x)
-                    )
-                ).slice(0, 40)
+            
+            # Temporary diagnostics: inspect size-related DOM elements.
+            size_diagnostics = page.locator("*").evaluate_all("""
+                elements => elements
+                    .filter(el => {
+                        const text = (el.innerText || el.textContent || "").trim();
+                        const testid = el.getAttribute("data-testid") || "";
+                        const label = el.getAttribute("aria-label") || "";
+                        const title = el.getAttribute("title") || "";
+                        const cls = typeof el.className === "string" ? el.className : "";
+                        const isSizeText = /^(XS|S|M|L|XL|XXL|2XL|3XL)$/i.test(text);
+                        const hasSizeAttribute = /size/i.test(
+                            testid + " " + label + " " + title + " " + cls
+                        );
+                        return el.children.length === 0 &&
+                            (isSizeText || hasSizeAttribute);
+                    })
+                    .slice(0, 40)
+                    .map(el => ({
+                        tag: el.tagName,
+                        text: (el.innerText || el.textContent || "").trim(),
+                        ariaLabel: el.getAttribute("aria-label"),
+                        ariaChecked: el.getAttribute("aria-checked"),
+                        ariaSelected: el.getAttribute("aria-selected"),
+                        title: el.getAttribute("title"),
+                        testid: el.getAttribute("data-testid"),
+                        parentHTML: el.parentElement
+                            ? el.parentElement.outerHTML.slice(0, 1200)
+                            : ""
+                    }))
             """)
-            print("VARIANT_DIAGNOSTICS:", controls)
+            print("SIZE_DIAGNOSTICS:", size_diagnostics)
+
             # Fail closed: require Black to be explicitly marked selected.
             selected_states = (
                 '[aria-pressed="true"], [aria-checked="true"], '
