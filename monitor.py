@@ -85,9 +85,9 @@ def main() -> int:
                 '[aria-selected="true"], [data-selected="true"], '
                 '.selected, .is-selected'
             )
-            black_selected = page.locator(selected_states).filter(
-                has_text=re.compile(r"^\s*Black\s*$", re.I)
-            )
+            black_selected = page.locator(
+    '[data-testid="colour-swatch-Black"][aria-checked="true"]'
+)
             if black_selected.count() != 1:
                 print(
                     "Black is not uniquely confirmed as selected. "
