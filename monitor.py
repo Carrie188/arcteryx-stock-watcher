@@ -85,7 +85,13 @@ def main():
                 size_l.click()
 
             page.wait_for_timeout(6000)
-
+            print("Final URL:", page.url)
+            print("Black HTML:", black.evaluate("el => el.outerHTML"))
+            print("L HTML:", size_l.evaluate("el => el.outerHTML"))
+            print("PAGE TEXT:", page.locator("body").inner_text())
+            page.screenshot(path="stock-debug.png", full_page=True)
+            return 0
+            
             # Step 3: Verify availability repeatedly
             for attempt in range(3):
 
