@@ -1,8 +1,31 @@
 
+import os
 import re
+import urllib.request
 from playwright.sync_api import sync_playwright
 
 PRODUCT_URL = "https://arcteryx.com/ca/en/shop/mens/gamma-hoody-9905"
+CART_URL = "https://arcteryx.com/ca/en/cart"
+
+def notify():
+    topic = os.environ["NTFY_TOPIC"].strip()
+
+    request = urllib.request.Request(
+        f"https://ntfy.sh/{topic}",
+        data=(
+            "Gamma Hoody Men's - Black - L "
+            "successfully verified in cloud cart."
+        ).encode("utf-8"),
+        headers={
+            "Title": "Arc'teryx Stock Alert",
+            "Priority": "urgent",
+            "Click": PRODUCT_URL
+        },
+        method="POST"
+    )
+
+    with urllib.request.urlopen(request, timeout=20) as response:
+        print("Notification sent:", response.status)
 
 def main():
     with sync_playwright() as p:
@@ -10,10 +33,7 @@ def main():
 
         page = browser.new_page(
             locale="en-CA",
-            timezone_id="America/Vancouver",
-            extra_http_headers={
-                "Accept-Language": "en-CA,en;q=0.9"
-            }
+            timezone_id="America/Vancouver"
         )
 
         try:
@@ -24,7 +44,6 @@ def main():
             )
 
             page.wait_for_timeout(6000)
-            print("Final URL:", page.url)
 
             if not page.url.startswith("https://arcteryx.com/ca/en/"):
                 print("Wrong country URL")
@@ -35,27 +54,22 @@ def main():
             ).filter(visible=True)
 
             black.click()
-            page.wait_for_timeout(4000)
+            page.wait_for_timeout(3000)
 
-            size_l = page.locator(
+            size = page.locator(
                 '[data-testid="option-button-size-L"]'
             ).filter(visible=True)
 
-            size_l.click()
+            size.click()
             page.wait_for_timeout(5000)
 
             if black.get_attribute("aria-checked") != "true":
-                print("Black not selected")
                 return
 
-            if size_l.get_attribute("aria-checked") != "true":
-                print("L not selected")
+            if size.get_attribute("aria-checked") != "true":
                 return
 
-            print("Black L selected")
-            print("Size HTML:", size_l.evaluate("el => el.outerHTML"))
-
-            if "no--stock" in (size_l.get_attribute("class") or "").split():
+            if "no--stock" in (size.get_attribute("class") or "").split():
                 print("OUT OF STOCK")
                 return
 
@@ -65,21 +79,32 @@ def main():
             ).filter(visible=True)
 
             if add.count() != 1 or not add.is_enabled():
-                print("Add to cart unavailable")
+                print("OUT OF STOCK")
                 return
-
-            print("Attempting to add Black L to cart")
 
             add.click(timeout=10000)
             page.wait_for_timeout(8000)
 
-            print("AFTER CART CLICK:")
+            page.goto(
+                CART_URL,
+                wait_until="domcontentloaded",
+                timeout=60000
+            )
+
+            page.wait_for_timeout(5000)
+
+            print("Cart URL:", page.url)
+            print("CART CONTENT:")
             print(page.locator("body").inner_text())
 
             page.screenshot(
-                path="stock-debug.png",
+                path="cart-debug.png",
                 full_page=True
             )
+
+            print("Cart verification pending.")
+            # Notification remains disabled
+            # until cart structure is verified.
 
         finally:
             browser.close()
