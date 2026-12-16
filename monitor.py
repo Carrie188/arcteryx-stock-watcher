@@ -106,25 +106,31 @@ def main() -> int:
                 )
                 return 0
 
-            # Select L only when there is one exact, enabled size button.
-            size_buttons = page.get_by_role("button", name="L", exact=True)
+                        # Select the exact L size using its unique test ID.
+            size_buttons = page.locator(
+                '[data-testid="option-button-size-L"]'
+            )
+
             if size_buttons.count() != 1:
-                print("Could not uniquely identify the exact L size button.")
+                print("L size button was not uniquely identified.")
                 return 0
 
             size_button = size_buttons.first
+
             if not size_button.is_visible() or size_button.is_disabled():
-                print("L size is unavailable or not interactable.")
+                print("L size is unavailable or disabled.")
                 return 0
 
             size_button.click(timeout=10000)
             page.wait_for_timeout(1500)
 
-            selected_l = page.locator(selected_states).filter(
-                has_text=re.compile(r"^\s*L\s*$", re.I)
+            # Confirm that the exact L button is now selected.
+            selected_l = page.locator(
+                '[data-testid="option-button-size-L"][aria-checked="true"]'
             )
+
             if selected_l.count() != 1:
-                print("The page did not confirm L as selected. No stock alert.")
+                print("L was not confirmed as selected. No stock alert.")
                 return 0
 
             add_buttons = page.get_by_role(
