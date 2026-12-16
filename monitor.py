@@ -14,12 +14,13 @@ def notify():
         f"https://ntfy.sh/{topic}",
         data=(
             "Gamma Hoody Men's - Black - L "
-            "successfully verified in cloud cart."
+            "verified in cloud cart. Check Canada website now!"
         ).encode("utf-8"),
         headers={
-            "Title": "Arc'teryx Stock Alert",
+            "Title": "Arc'teryx IN STOCK",
             "Priority": "urgent",
-            "Click": PRODUCT_URL
+            "Click": PRODUCT_URL,
+            "Tags": "tada,shopping_cart"
         },
         method="POST"
     )
@@ -33,7 +34,10 @@ def main():
 
         page = browser.new_page(
             locale="en-CA",
-            timezone_id="America/Vancouver"
+            timezone_id="America/Vancouver",
+            extra_http_headers={
+                "Accept-Language": "en-CA,en;q=0.9"
+            }
         )
 
         try:
@@ -46,7 +50,7 @@ def main():
             page.wait_for_timeout(6000)
 
             if not page.url.startswith("https://arcteryx.com/ca/en/"):
-                print("Wrong country URL")
+                print("WRONG_REGION")
                 return
 
             black = page.locator(
@@ -64,13 +68,15 @@ def main():
             page.wait_for_timeout(5000)
 
             if black.get_attribute("aria-checked") != "true":
+                print("COLOR_SELECTION_FAILED")
                 return
 
             if size.get_attribute("aria-checked") != "true":
+                print("SIZE_SELECTION_FAILED")
                 return
 
             if "no--stock" in (size.get_attribute("class") or "").split():
-                print("OUT OF STOCK")
+                print("OUT_OF_STOCK")
                 return
 
             add = page.get_by_role(
@@ -79,8 +85,10 @@ def main():
             ).filter(visible=True)
 
             if add.count() != 1 or not add.is_enabled():
-                print("OUT OF STOCK")
+                print("CART_UNAVAILABLE")
                 return
+
+            print("POSSIBLE_STOCK")
 
             add.click(timeout=10000)
             page.wait_for_timeout(8000)
@@ -93,18 +101,48 @@ def main():
 
             page.wait_for_timeout(5000)
 
-            print("Cart URL:", page.url)
+            content = page.locator("body").inner_text()
             print("CART CONTENT:")
-            print(page.locator("body").inner_text())
+            print(content)
 
-            page.screenshot(
-                path="cart-debug.png",
-                full_page=True
-            )
+            if "service disruption" in content.lower():
+                print("CART_ERROR")
+                return
 
-            print("Cart verification pending.")
-            # Notification remains disabled
-            # until cart structure is verified.
+            if "READY TO FILL YOUR CART" in content.upper():
+                print("CART_EMPTY")
+                return
+
+            product = page.get_by_text(
+                re.compile(r"^Gamma Hoody Men.s$", re.I)
+            ).filter(visible=True)
+
+            if product.count() == 1:
+                item = product.locator(
+                    "xpath=ancestor::*["
+                    ".//button[contains("
+                    "translate(@aria-label,"
+                    "'ABCDEFGHIJKLMNOPQRSTUVWXYZ',"
+                    "'abcdefghijklmnopqrstuvwxyz'),"
+                    "'remove')]][1]"
+                )
+
+                if item.count() == 1:
+                    details = item.inner_text()
+
+                    if (
+                        re.search(r"\bBlack\b", details, re.I)
+                        and re.search(
+                            r"\bSize\s*:?\s*L\b",
+                            details,
+                            re.I
+                        )
+                    ):
+                        print("IN_STOCK_CONFIRMED")
+                        notify()
+                        return
+
+            print("CART_UNVERIFIED")
 
         finally:
             browser.close()
