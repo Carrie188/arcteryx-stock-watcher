@@ -89,6 +89,21 @@ def main():
             print("Black HTML:", black.evaluate("el => el.outerHTML"))
             print("L HTML:", size_l.evaluate("el => el.outerHTML"))
             print("PAGE TEXT:", page.locator("body").inner_text())
+                        add_to_cart = page.get_by_role(
+                "button",
+                name=re.compile(r"^Add to cart$", re.I)
+            ).filter(visible=True)
+
+            if add_to_cart.count() == 1 and add_to_cart.is_enabled():
+                print("Attempting to add Black L to cart")
+                add_to_cart.click(timeout=10000)
+                page.wait_for_timeout(8000)
+
+                print("AFTER CART CLICK:")
+                print(page.locator("body").inner_text())
+            else:
+                print("Add to cart unavailable")
+
             page.screenshot(path="stock-debug.png", full_page=True)
             return 0
             
